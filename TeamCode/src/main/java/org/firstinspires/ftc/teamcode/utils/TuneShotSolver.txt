@@ -1,0 +1,62 @@
+Order matters: each stage assumes the previous one is done. Change one thing at a time. Log `realDist, virtualDist, vx, vy, omega, mismatch, turretAngle, targetRPM, hoodServoPos` to telemetry the whole time.
+
+## Stage 0 — Set once, no tuning (measure with a tape)
+
+- `goalX, goalY`: opening center of the up-CELL, in your localizer's frame. Verify: drive the robot under it, read the pose. Switch on tips.
+- `turretOffX, turretOffY`: pivot axis position relative to the localizer's tracking point, robot frame (+x forward, +y left). Tape measure.
+- `turretMinAngle, turretMaxAngle`: cable-safe range. Rotate by hand, stop 10° before anything pulls.
+- `minRPM, maxRPM`: motor limits; maxRPM = the highest RPM your PIDF actually holds.
+- `minDist, maxDist`: first and last distance you'll calibrate at (Stage 2).
+
+## Stage 1 — Turret calibration (stationary, no lead: `leadScale = 0`)
+
+`turretServoCenter`, `turretServoPerRad`: command 0.5, measure the turret angle relative to the robot's forward direction with a protractor (or point it at a wall and use trig). Command 0.7, measure again. `turretServoPerRad = (pos2 − pos1) / (angle2 − angle1)`, `turretServoCenter = pos1 − angle1 · turretServoPerRad`. Then check from 3 headings at one tape mark: turret must point at the goal each time. Constant error → center; error grows with angle → perRad; mirrored → negate `turretAngle`.
+
+## Stage 2 — Tables (stationary)
+
+`tableDist`: 6–7 tape marks from minDist to maxDist. At each mark, read `realDist` from telemetry and put that number in the table — not the tape-measure value.
+`tableRPM, tableHood`: at each mark, adjust until 5/5 score, record. If two hood/RPM pairs both work, take the higher arc (steeper entry into the tilted opening).
+`tableFlight`: at each mark, slow-mo video, frames from wheel exit to opening ÷ fps, 3 shots averaged. Rough is fine; Stage 3 corrects it.
+
+## Stage 3 — Lead (constant speed)
+
+`velAlpha = 0.3` — leave. Only touch if the turret visibly jitters when stationary (lower to 0.2) or lags a speed change (raise to 0.4).
+`deadbandSpeed = 0.08` — leave, unless the turret creeps while the robot is stationary: raise.
+`leadScale`: set 1.0. Drive sideways past a mark at ~0.8 m/s, shoot. Miss in the direction of motion → raise; opposite → lower. Repeat at a far and a near mark; if they want different values, fix the table shape (raise far entries / lower near ones) and keep leadScale near 1.
+`maxLead = 1.0` — leave.
+
+## Stage 4 — Drivetrain model (step tests, no shooting)
+
+`vMax`: full stick forward from rest, watch `vx` in telemetry, note the plateau.
+`aMax`: `vMax ÷ time to reach ~90% of it` from the same log.
+`aMaxBrake`: from full speed, release stick, `vMax ÷ time to stop`. Set equal to aMax if you can't be bothered.
+`omegaMax`, `alphaMax`: same two numbers from a full-turn-stick test, reading `omega`.
+Sanity check: drive at steady speed, `cmdVx ≈ vx`, `cmdVy ≈ vy`, `cmdOmega ≈ omega`. If a sign is wrong, fix it in `setCommandRobot` before going further.
+
+## Stage 5 — Delays
+
+`releaseLatency`: slow-mo video; toggle an LED in code when the feeder is commanded; count frames to wheel exit; add ~0.05 s for the filter. Then confirm: drive at 1 m/s, brake at a mark, shoot on the mark. Miss forward → raise; backward → lower.
+`turretLag`: spin in place at a steady ~90°/s with `turretLag = 0`, shoot at 3 m, measure lateral miss m. `turretLag = (m / 3) / omega_in_rad_per_s`. Set it, re-shoot: miss should be under 5 cm. Overshoot the other way → too big.
+`accAlpha = 0.1` — leave (only used without a command).
+
+## Stage 6 — Gates (loosen from safe values)
+
+Start: `maxMismatchToShoot = 0.4`, `maxOmegaMismatchToShoot = 30°/s`, `rpmTolerance = 0.03`, `settleTime = 0.15`.
+- Slam the stick and fire at once: the shot should be held ~0.2 s then score. Raise `maxMismatchToShoot` in steps of 0.2 until misses appear, then back off one step. Same for `maxOmegaMismatchToShoot` with a spin-and-fire test, steps of 30°/s.
+- `rpmTolerance`: if shots wait too long for the flywheel, raise to 0.05; if range scatter appears, lower.
+- `settleTime`: lower to 0.10 only if the shot feels sluggish after a big turret move and accuracy holds.
+- `maxOmegaToShoot = 150°/s`, `maxAccelToShoot = 3.0`: leave.
+- `largeTurretMove = 4°`, `largeHoodMove = 0.03`: leave.
+
+## Never tune
+
+`minDt`, `maxPlausibleSpeed`, `maxTurretStep`: protection constants. Only change `maxPlausibleSpeed` if your robot is faster than 3 m/s, `maxTurretStep` if the turret is genuinely slower than 20°/loop (then lower it).
+
+## Quick diagnosis after it's all set
+
+- Stationary miss → Stage 1 or 2.
+- Miss only while moving, sideways → `leadScale` / flight table.
+- Miss only while moving, short/long → check `virtualDist` feeds the tables; else Stage 2.
+- Miss only when starting/stopping → `aMax`, `aMaxBrake`, `releaseLatency`.
+- Miss only when turning → `turretLag`, then `turretOffX/Y` sign.
+- Random scatter → `rpmTolerance`, flywheel PIDF, pollen consistency.

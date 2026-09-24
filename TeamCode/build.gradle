@@ -24,6 +24,13 @@ android {
     }
 }
 
+repositories {
+    maven { url = uri('https://maven.brott.dev/') }
+}
+
 dependencies {
     implementation project(':FtcRobotController')
+    implementation files('libs/blob-competition-release.aar')
+    implementation 'com.acmerobotics.dashboard:dashboard:0.5.1'
+    implementation 'com.pedropathing:ftc:2.0.4'
 }
