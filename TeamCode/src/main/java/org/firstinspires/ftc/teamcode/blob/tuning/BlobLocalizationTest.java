@@ -12,6 +12,8 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.blob.BlobConfig;
+
 /**
  * Drive by hand from (0, 0, 0) and watch everything the localizer reports.
  *
@@ -43,7 +45,7 @@ public class BlobLocalizationTest extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        BlobParams params = buildParams();
+        BlobParams params = BlobConfig.params();
         Blob blob = new Blob(hardwareMap, params, Blob.State.DRIVE);
         FtcDashboard dash = FtcDashboard.getInstance();
 

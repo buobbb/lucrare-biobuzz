@@ -19,8 +19,10 @@ public class Intake {
         REVERSING
     }
     public STATES cs = STATES.IDLE;
+    public static double feedShooterSpeed = 0.5;
+    public static double feedShooterSpeedFar = 0.5;
 
-    public static boolean reversed1 = true;
+    public static boolean reversed1 = false;
     public static boolean reversed2 = true;
 
     public Intake(HardwareMap hardwareMap){
@@ -43,6 +45,18 @@ public class Intake {
         cs = STATES.COLLECTING;
     }
 
+    public void feedShooter(){
+        m1.setPower(feedShooterSpeed);
+        m2.setPower(feedShooterSpeed);
+        cs = STATES.COLLECTING;
+    }
+
+    public void feedShooterFar(){
+        m1.setPower(1);
+        m2.setPower(feedShooterSpeedFar);
+        cs = STATES.COLLECTING;
+    }
+
     public void reverse(){
         m1.setPower(-1);
         m2.setPower(-1);
@@ -53,6 +67,19 @@ public class Intake {
         m1.setPower(0);
         m2.setPower(0);
         cs = STATES.IDLE;
+    }
+
+    public void stopTransfer(){
+        m2.setPower(0);
+    }
+
+    public void stopIntake(){
+        m1.setPower(0);
+        cs = STATES.IDLE;
+    }
+
+    public DcMotorSimple.Direction getDirectionM1() {
+        return m1.getDirection();
     }
 
 }

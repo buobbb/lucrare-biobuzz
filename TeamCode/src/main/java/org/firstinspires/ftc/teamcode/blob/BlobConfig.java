@@ -89,10 +89,10 @@ public class BlobConfig {
     public static LocalizerMode localizerMode = LocalizerMode.PINPOINT_SDK;
 
     // HardwareMap
-    public static String leftFrontName = "fl";
-    public static String leftBackName = "bl";
-    public static String rightFrontName = "fr";
-    public static String rightBackName = "br";
+    public static String leftFrontName = "m3";
+    public static String leftBackName = "m2";
+    public static String rightFrontName = "m2e";
+    public static String rightBackName = "m0e";
     public static String pinpointName = "pinpoint";
 
     // In-position thresholds
@@ -113,10 +113,10 @@ public class BlobConfig {
     public static double voltageConstant = 12;
 
     // Localization
-    public static double xOffset = -3.24803;
-    public static double yOffset = 4.30527;
+    public static double xOffset = -4.17323;
+    public static double yOffset = 0.556929134;
     public static GoBildaPinpointDriver.EncoderDirection xPodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
-    public static GoBildaPinpointDriver.EncoderDirection yPodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
+    public static GoBildaPinpointDriver.EncoderDirection yPodDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED;
     public static GoBildaPinpointDriver.GoBildaOdometryPods podType = GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD;
 
     /**
