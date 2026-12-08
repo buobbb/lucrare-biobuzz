@@ -8,7 +8,6 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.robot.subsystems.ServoTurret;
 import org.firstinspires.ftc.teamcode.robot.subsystems.TurretPula;
 import org.firstinspires.ftc.teamcode.shootOnMove.ShootOnMove;
 import org.firstinspires.ftc.teamcode.blob.BlobConfig;
@@ -16,11 +15,10 @@ import org.firstinspires.ftc.teamcode.config.Coordinates;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Hood;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Laser;
+import org.firstinspires.ftc.teamcode.robot.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.robot.subsystems.LauncherBun;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Ramp;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Stopper;
-import org.firstinspires.ftc.teamcode.turretFunny.TurretAimer;
-import org.firstinspires.ftc.teamcode.turretFunny.TurretFunny;
 import org.firstinspires.ftc.teamcode.utils.MathUtils;
 
 @Config
@@ -36,7 +34,7 @@ public class RobotSystems {
     BlobParams blobParams = BlobConfig.params();
     public Blob blob;
     VoltageSensor vs;
-    ElapsedTime laserTimer, dtTimer, shootTimer;
+    ElapsedTime laserTimer, dtTimer, shootTimer, intakeFunnyTimer;
     double robotVoltage;
     TurretPula turretPula;
 
@@ -54,6 +52,7 @@ public class RobotSystems {
         laserTimer = new ElapsedTime();
         dtTimer = new ElapsedTime();
         shootTimer = new ElapsedTime();
+        intakeFunnyTimer = new ElapsedTime();
         vs = hardwareMap.voltageSensor.iterator().next();
         ramp = new Ramp(hardwareMap);
         launcher = new LauncherBun(hardwareMap);
@@ -61,13 +60,11 @@ public class RobotSystems {
         intake = new Intake(hardwareMap);
         stopper = new Stopper(hardwareMap);
         blob = new Blob(hardwareMap, blobParams, Blob.State.DRIVE);
-        hoodPos = hoodPosStatic;
     }
 
     public void init(){
         ramp.init();
         stopper.init();
-        setHoodPos();
     }
 
     public static double rotSpeed = 1;
@@ -82,7 +79,10 @@ public class RobotSystems {
         blob.setTargetVector(strafe * chassisSpeedReducer, forward * chassisSpeedReducer, turn * rotSpeed);
     }
 
-    public static double laserTime = 300;
+    public static double l4Time = 300;
+    public static double l3Time = 500;
+    public static double l2Time = 500;
+    public static double l1Time = 300;
     public void collect(){
         if(collectState != 0) {
             collectState = 0;
@@ -91,17 +91,20 @@ public class RobotSystems {
         }
         collectState = 1;
         intake.collect();
+        ft = true;
     }
 
     public void stopCollect(){
         collectState = 0;
         intake.stop();
+        ft = false;
     }
 
     int collectState = 0;
     boolean ft = true;
 
     public boolean rumble = false;
+
     void updateCollectSM(){
 
         switch (collectState){
@@ -110,66 +113,68 @@ public class RobotSystems {
                 break;
 
             case 1:
-                if(l4.isTrue()) {
-                    collectState++;
-                    laserTimer.reset();
+                if(ft){
+                    if(l4.isTrue()){
+                        ft = false;
+                        laserTimer.reset();
+                    }
+                }
+                else{
+                    if(laserTimer.milliseconds() > l4Time){
+                        if(l4.isTrue()) collectState++;
+                        ft = true;
+                    }
                 }
                 break;
 
             case 2:
                 if(ft){
-                    if(laserTimer.milliseconds() > laserTime){
+                    if(l3.isTrue()){
                         ft = false;
-                    }
-                }
-                else{
-                    if(l3.isTrue()) {
-                        collectState++;
-
-                        ft = true;
                         laserTimer.reset();
                     }
                 }
-                break;
-
+                else{
+                    if(laserTimer.milliseconds() > l3Time){
+                        if(l3.isTrue()) {
+                            collectState++;
+                            intake.stopTransfer();
+                        }
+                        ft = true;
+                    }
+                }
+                break; 
+                
             case 3:
                 if(ft){
-                    if(laserTimer.milliseconds() > laserTime){
+                    if(l2.isTrue()){
                         ft = false;
-                    }
-                }
-                else{
-                    if(l2.isTrue()) {
-                        collectState++;
-                        ft = true;
                         laserTimer.reset();
                     }
                 }
-                break;
-
-            case 4:
-                if(laserTimer.milliseconds() > 250){
-                    intake.stopTransfer();
-                    collectState++;
-                    ft = true;
-                    laserTimer.reset();
-                }
-                break;
-
-            case 5:
-                if(ft){
-                    if(laserTimer.milliseconds() > laserTime){
-                        ft = false;
-                    }
-                }
                 else{
-                    if(l1.isTrue()) {
-                        stopCollect();
-                        rumble = true;
+                    if(laserTimer.milliseconds() > l2Time){
+                        if(l2.isTrue()) collectState++;
                         ft = true;
                     }
                 }
-                break;
+                break;  
+                
+            case 4:
+                if(ft){
+                    if(l1.isTrue()){
+                        ft = false;
+                        laserTimer.reset();
+                    }
+                }
+                else{
+                    if(laserTimer.milliseconds() > l1Time){
+                        if(l1.isTrue()) stopCollect();
+                        ft = true;
+                    }
+                }
+                break; 
+
         }
 
     }
@@ -194,8 +199,7 @@ public class RobotSystems {
 
             case 1:
                 if(shootTimer.milliseconds() > 200){
-                    if(!hoodZenk) hoodZenk = true;
-                    intake.feedShooter();
+                    intake.collect();
                     shootState++;
                     shootTimer.reset();
                 }
@@ -203,12 +207,10 @@ public class RobotSystems {
 
             case 2:
                 if(shootTimer.milliseconds() > timeToShoot){
-                    intake.stop();
                     stopper.close();
                     shootState = 0;
                     if(somEnabled) chassisSpeedReducer = 1;
-                    if(hoodZenk) hoodZenk = false;
-                    setHoodPos();
+                    intake.stop();
                 }
                 break;
 
@@ -219,23 +221,25 @@ public class RobotSystems {
 
     double[] getGoalPos(double robotY) {
         boolean a = robotY <= Coordinates.SWITCH_GOAL_Y;
+        if(a) turretOffset = turretOffsetA;
+        else turretOffset = turretOffsetB;
         return a
                 ? new double[]{Coordinates.GOAL_A_X, Coordinates.GOAL_A_Y}
                 : new double[]{Coordinates.GOAL_B_X, Coordinates.GOAL_B_Y};
+        
     }
 
     short i = 10;
 
     public double teleopOffset = 0;
 
-    public static double LAUNCHER_FUNNY = 0.985;
-    public static double LAUNCHER_FUNNY_B = 0.985;
+    public static double LAUNCHER_FUNNY = 1;
+    public static double LAUNCHER_FUNNY_B = 1;
     public double teleopLauncherFunny = 0;
-    public static double hoodPosStatic = 0.38;
     public double hoodPos;
-    public static double hoodFunny = 0.0022;
+    public static double hoodFunny = 0.9;
     public double distance;
-    public boolean hoodZenk = false;
+    
 
     public void simpleUpdate(){
 
@@ -260,24 +264,21 @@ public class RobotSystems {
 
         double launcherFunny = y > Coordinates.SWITCH_GOAL_Y ? LAUNCHER_FUNNY_B : LAUNCHER_FUNNY;
         launcher.setTargetVelocity(
-                (0.0863709 * distance * distance - 6.12217 * distance + 1744.73255) * (launcherFunny + teleopLauncherFunny)
+                MathUtils.clamp((-0.0138553 * distance * distance + 6.18457 * distance + 1310.91684) *(launcherFunny + teleopLauncherFunny), 0, 1800)
         );
 
-        if(hoodZenk){
 
-            hoodPos += hoodFunny;
-
-            hood.setPosition(
-                MathUtils.clamp(hoodPos, 0, hoodPosStatic + 0.25)
-            );
-
-        }
-        else hoodPos = hoodPosStatic;
+        hood.setPosition(
+            MathUtils.clamp((-0.0000305956 * distance * distance + 0.00630157 * distance + 0.205766) * hoodFunny, 0, 0.55)
+        );
 
         launcher.update(robotVoltage);
     }
 
-    public static double turretOffset = 8.5;
+    
+    public static double turretOffsetA = 0;
+    public static double turretOffsetB = 3;
+    public double turretOffset;
 
     public void trackTurret(double robotX, double robotY, double robotH, double goalX, double goalY){
         double turretX = robotX - 0.751 * Math.cos(robotH) + 0 * Math.sin(robotH);
@@ -296,9 +297,6 @@ public class RobotSystems {
         turretPula.goToPos(targetAngle);
     }
 
-    public void setHoodPos(){
-        hood.setPosition(hoodPosStatic);
-    }
 
 
     double lastX, lastY;
@@ -306,8 +304,6 @@ public class RobotSystems {
 
     public double somRawVx, somRawVy;
     public double somDt;
-
-
 
     public void somUpdate() {
 
@@ -382,20 +378,6 @@ public class RobotSystems {
                         + 1744.73255)
                         * (launcherFunny + teleopLauncherFunny)
         );
-
-        if (hoodZenk) {
-            hoodPos += hoodFunny;
-
-            hood.setPosition(
-                    MathUtils.clamp(
-                            hoodPos,
-                            0,
-                            hoodPosStatic + 0.25
-                    )
-            );
-        } else {
-            hoodPos = hoodPosStatic;
-        }
 
         launcher.update(robotVoltage);
     }

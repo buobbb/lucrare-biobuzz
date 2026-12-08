@@ -3,28 +3,28 @@ package org.firstinspires.ftc.teamcode.opModes.test;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
-import com.blob.geometry.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.config.Coordinates;
 import org.firstinspires.ftc.teamcode.robot.robot_systems.RobotSystems;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Ramp;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Stopper;
 import org.firstinspires.ftc.teamcode.utils.StickyGamepad;
 
+@Disabled 
 @Config
 @TeleOp
 public class TestTeleOp extends LinearOpMode {
 
     RobotSystems robot;
     StickyGamepad g;
-    boolean rightTriggerPressed = false;
+    // boolean rightTriggerPressed = false;
     boolean ft = true;
-    ElapsedTime timer, timer2, timer3, loopTimer;
-    public static double funnyTimer = 200;
+    // ElapsedTime timer, timer2, timer3;
+    ElapsedTime loopTimer;
+    // public static double funnyTimer = 200;
     public static int timeToRumble = 400;
 
     @Override
@@ -32,9 +32,9 @@ public class TestTeleOp extends LinearOpMode {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         robot = new RobotSystems(hardwareMap);
         g = new StickyGamepad(gamepad1, this);
-        timer = new ElapsedTime();
-        timer2 = new ElapsedTime();
-        timer3 = new ElapsedTime();
+        // timer = new ElapsedTime();
+        // timer2 = new ElapsedTime();
+        // timer3 = new ElapsedTime();
         loopTimer = new ElapsedTime();
 
         while (opModeInInit()){
@@ -58,7 +58,6 @@ public class TestTeleOp extends LinearOpMode {
                 robot.collect();
             }
 
-//            if(g.y) robot.setHoodPos();
             if(g.right_stick_button) {
                 if(robot.ramp.cs == Ramp.STATES.EXTENDED) robot.ramp.close();
                 else robot.ramp.extend();

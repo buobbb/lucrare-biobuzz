@@ -19,8 +19,8 @@ public class Intake {
         REVERSING
     }
     public STATES cs = STATES.IDLE;
-    public static double feedShooterSpeed = 0.5;
-    public static double feedShooterSpeedFar = 0.5;
+    public static double feedShooterSpeed = 0.7;
+    public static double feedShooterSpeedFar = 0.7;
 
     public static boolean reversed1 = false;
     public static boolean reversed2 = true;
@@ -76,6 +76,13 @@ public class Intake {
     public void stopIntake(){
         m1.setPower(0);
         cs = STATES.IDLE;
+    }
+
+    public void setPower(double power){
+        m1.setPower(power);
+        m2.setPower(power);
+        if(power == 0) cs = STATES.IDLE;
+        else cs = STATES.COLLECTING;
     }
 
     public DcMotorSimple.Direction getDirectionM1() {

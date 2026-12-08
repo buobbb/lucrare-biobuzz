@@ -11,8 +11,8 @@ import org.firstinspires.ftc.teamcode.config.Hardware;
 public class Stopper {
 
     Servo s;
-    public static double openPos = 0.85;
-    public static double closePos = 0.305;
+    public static double openPos = 0.75;
+    public static double closePos = 0.13;
 
     public enum STATES{
         OPEN, CLOSED

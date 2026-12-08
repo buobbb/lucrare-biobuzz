@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.Hardware;
 @Config
 public class Ramp {
 
-    Servo s;
+    Servo s1, s2;
     public static double closedPos = 0, extendPos = 0.65;
 
     public enum STATES{
@@ -19,22 +19,26 @@ public class Ramp {
     public STATES cs = STATES.CLOSED;
 
     public Ramp(HardwareMap hardwareMap){
-        s = hardwareMap.get(Servo.class, Hardware.RAMP);
+        s1 = hardwareMap.get(Servo.class, Hardware.RAMP1);
+        s2 = hardwareMap.get(Servo.class, Hardware.RAMP2);
 
     }
 
     public void init(){
-        s.setPosition(closedPos);
+        s1.setPosition(closedPos);
+        s2.setPosition(closedPos);
     }
 
 
     public void extend(){
-        s.setPosition(extendPos);
+        s1.setPosition(extendPos);
+        s2.setPosition(extendPos);
         cs = STATES.EXTENDED;
     }
 
     public void close(){
-        s.setPosition(closedPos);
+        s1.setPosition(closedPos);
+        s2.setPosition(closedPos);
         cs = STATES.CLOSED;
     }
 }

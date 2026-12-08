@@ -9,11 +9,13 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.blob.BlobConfig;
 import org.firstinspires.ftc.teamcode.config.Coordinates;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Hood;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.robot.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.robot.subsystems.LauncherBun;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Stopper;
 import org.firstinspires.ftc.teamcode.robot.subsystems.TurretPula;
@@ -25,7 +27,7 @@ import org.firstinspires.ftc.teamcode.utils.StickyGamepad;
 public class RegressionTuner extends LinearOpMode {
 
     TurretPula turret;
-    LauncherBun launcher;
+    Launcher launcher;
     Hood hood;
     Stopper stopper;
     Intake intake;
@@ -33,10 +35,12 @@ public class RegressionTuner extends LinearOpMode {
     BlobParams blobParams = BlobConfig.params();
     Blob blob;
     double teleopOffset = 0;
-    boolean hoodZenk = false;
+    ElapsedTime intakeFunnyTimer;
+    public boolean intakeZenk = false;
+    public static double intakeFunny = 0.015;
+    public static double intakeZenkInterval = 13; //ms
+    public double intakePower = 1;
     public static double launcherVel = 0, hoodPosStatic = 0.395;
-    double hoodPos = hoodPosStatic;
-    public static double hoodFunny = 0.005;
     StickyGamepad g;
 
     @Override
@@ -47,8 +51,9 @@ public class RegressionTuner extends LinearOpMode {
         hood = new Hood(hardwareMap);
         g = new StickyGamepad(gamepad1, this);
         turret = new TurretPula(hardwareMap);
-        launcher = new LauncherBun(hardwareMap);
+        launcher = new Launcher(hardwareMap);
         blob = new Blob(hardwareMap, blobParams, Blob.State.DRIVE);
+        intakeFunnyTimer = new ElapsedTime();
         vs = hardwareMap.voltageSensor.iterator().next();
 
         while (opModeInInit()){
@@ -66,23 +71,24 @@ public class RegressionTuner extends LinearOpMode {
 
             drive(gamepad1);
 
-            if(g.right_bumper){
-                if(intake.cs != Intake.STATES.IDLE) {
-                    intake.stop();
-                    hoodZenk = false;
-                    hood.setPosition(hoodPosStatic);
-                }
-                else {
-                    intake.feedShooter();
-                    hoodZenk = true;
-                }
-            }
+            if (g.right_bumper) {
+    intakeZenk = !intakeZenk;
+
+    if (intakeZenk) {
+        intakePower = 1;
+        intakeFunnyTimer.reset();
+    } else {
+        intake.stop();
+        intakePower = 1;
+    }
+}
 
             if(g.x){
                 if(stopper.cs != Stopper.STATES.CLOSED) stopper.close();
                 else stopper.open();
             }
 
+            hood.setPosition(hoodPosStatic);
 
 
             double x = blob.odo.getX(), y = blob.odo.getY(), h = blob.odo.getHeading();
@@ -99,16 +105,17 @@ public class RegressionTuner extends LinearOpMode {
 
 
 
-            if(hoodZenk){
+            if (intakeZenk) {
+    if (intakeFunnyTimer.milliseconds() > intakeZenkInterval) {
+        intakePower = MathUtils.clamp(
+            intakePower - intakeFunny, 0, 1
+        );
 
-                hoodPos += hoodFunny;
+        intakeFunnyTimer.reset();
+    }
 
-                hood.setPosition(
-                        MathUtils.clamp(hoodPos, 0, hoodPosStatic + 0.25)
-                );
-
-            }
-            else hoodPos = hoodPosStatic;
+    intake.setPower(intakePower);
+}
 
             launcher.update(vs.getVoltage());
 
