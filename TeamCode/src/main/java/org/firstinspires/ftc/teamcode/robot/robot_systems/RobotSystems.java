@@ -9,13 +9,13 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robot.subsystems.TurretPula;
+import org.firstinspires.ftc.teamcode.robot.subsystems.Stopper.STATES;
 import org.firstinspires.ftc.teamcode.shootOnMove.ShootOnMove;
 import org.firstinspires.ftc.teamcode.blob.BlobConfig;
 import org.firstinspires.ftc.teamcode.config.Coordinates;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Hood;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Laser;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.robot.subsystems.LauncherBun;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Ramp;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Stopper;
@@ -34,9 +34,9 @@ public class RobotSystems {
     BlobParams blobParams = BlobConfig.params();
     public Blob blob;
     VoltageSensor vs;
-    ElapsedTime laserTimer, dtTimer, shootTimer, intakeFunnyTimer;
+    ElapsedTime laserTimer, dtTimer, shootTimer;
     double robotVoltage;
-    TurretPula turretPula;
+    TurretPula turret;
 
     public boolean somEnabled = false;
     public static double somChassisSpeed = 0.5;
@@ -48,11 +48,10 @@ public class RobotSystems {
         l3 = new Laser(hardwareMap, 3);
         l4 = new Laser(hardwareMap, 4);
         som = new ShootOnMove();
-        turretPula = new TurretPula(hardwareMap);
+        turret = new TurretPula(hardwareMap);
         laserTimer = new ElapsedTime();
         dtTimer = new ElapsedTime();
         shootTimer = new ElapsedTime();
-        intakeFunnyTimer = new ElapsedTime();
         vs = hardwareMap.voltageSensor.iterator().next();
         ramp = new Ramp(hardwareMap);
         launcher = new LauncherBun(hardwareMap);
@@ -60,6 +59,25 @@ public class RobotSystems {
         intake = new Intake(hardwareMap);
         stopper = new Stopper(hardwareMap);
         blob = new Blob(hardwareMap, blobParams, Blob.State.DRIVE);
+    }
+
+    public RobotSystems(HardwareMap hardwareMap, boolean auto){
+        l1 = new Laser(hardwareMap, 1);
+        l2 = new Laser(hardwareMap, 2);
+        l3 = new Laser(hardwareMap, 3);
+        l4 = new Laser(hardwareMap, 4);
+        som = new ShootOnMove();
+        turret = new TurretPula(hardwareMap);
+        laserTimer = new ElapsedTime();
+        dtTimer = new ElapsedTime();
+        shootTimer = new ElapsedTime();
+        vs = hardwareMap.voltageSensor.iterator().next();
+        ramp = new Ramp(hardwareMap);
+        launcher = new LauncherBun(hardwareMap);
+        hood = new Hood(hardwareMap);
+        intake = new Intake(hardwareMap);
+        stopper = new Stopper(hardwareMap);
+        blob = new Blob(hardwareMap, blobParams, Blob.State.PID);
     }
 
     public void init(){
@@ -70,40 +88,51 @@ public class RobotSystems {
     public static double rotSpeed = 1;
     public void drive(Gamepad gamepad1) {
         double h  = blob.odo.getHeading();
-        double Fx = gamepad1.left_stick_y;
-        double Fy = gamepad1.left_stick_x;
+        double Fx = -gamepad1.left_stick_y;
+        double Fy = -gamepad1.left_stick_x;
         double forward =  Fx * Math.cos(h) + Fy * Math.sin(h);
         double left    = -Fx * Math.sin(h) + Fy * Math.cos(h);
         double strafe  = -left;
-        double turn    =  -gamepad1.right_stick_x;
+        double turn    =  gamepad1.right_stick_x;
         blob.setTargetVector(strafe * chassisSpeedReducer, forward * chassisSpeedReducer, turn * rotSpeed);
     }
 
-    public static double l4Time = 300;
-    public static double l3Time = 500;
-    public static double l2Time = 500;
-    public static double l1Time = 300;
+    public static double l4Time = 100;
+    public static double l3Time = 100;
+    public static double l2Time = 100;
+    public static double l1Time = 100;
+
+
+    boolean checkStopper = false;
+    public boolean collecting = false;
     public void collect(){
         if(collectState != 0) {
-            collectState = 0;
-            intake.stop();
+            stopCollect();
             return;
         }
+        if(stopper.cs == Stopper.STATES.OPEN) {
+            stopper.close();
+            checkStopper = true;
+            laserTimer.reset();
+        }
         collectState = 1;
-        intake.collect();
+        collecting = true;
         ft = true;
     }
 
     public void stopCollect(){
         collectState = 0;
         intake.stop();
-        ft = false;
+        collecting = false;
+        if(stopper.cs == Stopper.STATES.CLOSED) openStopper();
     }
 
-    int collectState = 0;
+    public int collectState = 0;
     boolean ft = true;
 
     public boolean rumble = false;
+
+    public static double checkStopperTime = 300;
 
     void updateCollectSM(){
 
@@ -113,6 +142,19 @@ public class RobotSystems {
                 break;
 
             case 1:
+                if(checkStopper){
+                    if(laserTimer.milliseconds() > checkStopperTime){
+                        collectState++;
+                        intake.collect();
+                    }
+                }
+                else{
+                    collectState++;
+                    intake.collect();
+                } 
+                break;
+
+            case 2:
                 if(ft){
                     if(l4.isTrue()){
                         ft = false;
@@ -127,7 +169,7 @@ public class RobotSystems {
                 }
                 break;
 
-            case 2:
+            case 3:
                 if(ft){
                     if(l3.isTrue()){
                         ft = false;
@@ -145,7 +187,7 @@ public class RobotSystems {
                 }
                 break; 
                 
-            case 3:
+            case 4:
                 if(ft){
                     if(l2.isTrue()){
                         ft = false;
@@ -160,7 +202,7 @@ public class RobotSystems {
                 }
                 break;  
                 
-            case 4:
+            case 5:
                 if(ft){
                     if(l1.isTrue()){
                         ft = false;
@@ -169,7 +211,9 @@ public class RobotSystems {
                 }
                 else{
                     if(laserTimer.milliseconds() > l1Time){
-                        if(l1.isTrue()) stopCollect();
+                        if(l1.isTrue()) {
+                            stopCollect();
+                        }
                         ft = true;
                     }
                 }
@@ -179,15 +223,16 @@ public class RobotSystems {
 
     }
 
+    public boolean shooting = false;
     public void shoot(){
         shootState = 1;
-        stopCollect();
-        stopper.open();
-        shootTimer.reset();
+        if(collectState != 0) stopCollect();
         if(somEnabled) chassisSpeedReducer = somChassisSpeed;
+        shooting = true;
     }
 
-    int shootState = 0;
+
+    public int shootState = 0;
     public static double timeToShoot = 900;
     void updateShootSM(){
 
@@ -198,11 +243,9 @@ public class RobotSystems {
 
 
             case 1:
-                if(shootTimer.milliseconds() > 200){
-                    intake.collect();
-                    shootState++;
-                    shootTimer.reset();
-                }
+                intake.feedShooter();
+                shootState++;
+                shootTimer.reset();
                 break;
 
             case 2:
@@ -211,11 +254,43 @@ public class RobotSystems {
                     shootState = 0;
                     if(somEnabled) chassisSpeedReducer = 1;
                     intake.stop();
+                    shooting = false;
                 }
                 break;
 
         }
 
+    }
+
+    void updateShootSMAuto(){
+
+        switch (shootState){
+
+            case 0:
+                break;
+
+
+            case 1:
+                intake.feedShooter();
+                shootState++;
+                shootTimer.reset();
+                break;
+
+            case 2:
+                if(shootTimer.milliseconds() > timeToShoot){
+                    stopper.close();
+                    shootState = 0;
+                    intake.stop();
+                    shooting = false;
+                }
+                break;
+
+        }
+
+    }
+
+    public void openStopper() {
+        stopper.open();
     }
 
 
@@ -233,11 +308,11 @@ public class RobotSystems {
 
     public double teleopOffset = 0;
 
-    public static double LAUNCHER_FUNNY = 1;
-    public static double LAUNCHER_FUNNY_B = 1;
+    public static double LAUNCHER_FUNNY = 0.995;
+    public static double LAUNCHER_FUNNY_B = 0.995;
     public double teleopLauncherFunny = 0;
     public double hoodPos;
-    public static double hoodFunny = 0.9;
+    public static double hoodFunny = 0.96;
     public double distance;
     
 
@@ -276,8 +351,8 @@ public class RobotSystems {
     }
 
     
-    public static double turretOffsetA = 0;
-    public static double turretOffsetB = 3;
+    public static double turretOffsetA = -3.5;
+    public static double turretOffsetB = 7;
     public double turretOffset;
 
     public void trackTurret(double robotX, double robotY, double robotH, double goalX, double goalY){
@@ -294,7 +369,17 @@ public class RobotSystems {
         targetAngle = 0.5 + MathUtils.degreesToServoOffset(targetAngle);
         targetAngle = MathUtils.clamp(targetAngle, 0, 1);
 
-        turretPula.goToPos(targetAngle);
+        turret.goToPos(targetAngle);
+    }
+
+    public void setTurretAngle(double angle){
+        double targetAngle = MathUtils.wrapAngle(angle);
+        targetAngle = Math.toDegrees(targetAngle);
+        targetAngle = MathUtils.clamp(targetAngle, -180, 180);
+        targetAngle = 0.5 + MathUtils.degreesToServoOffset(targetAngle);
+        targetAngle = MathUtils.clamp(targetAngle, 0, 1);
+
+        turret.goToPos(targetAngle);
     }
 
 
@@ -394,6 +479,40 @@ public class RobotSystems {
             somRawVx = 0;
             somRawVy = 0;
         }
+
+        updateCollectSM();
+        updateShootSM();
+    }
+
+    public void autoUpdate(){
+        blob.update();
+
+        if(i == 10){
+            robotVoltage = vs.getVoltage();
+            i = 1;
+        } else {
+            i++;
+        }
+
+        double x = blob.odo.getX(), y = blob.odo.getY();
+        double[] goal = getGoalPos(y);
+
+        double disX = goal[0] - x;
+        double disY = goal[1] - y;
+
+        distance = Math.hypot(disX, disY);
+
+        double launcherFunny = y > Coordinates.SWITCH_GOAL_Y ? LAUNCHER_FUNNY_B : LAUNCHER_FUNNY;
+        launcher.setTargetVelocity(
+                MathUtils.clamp((-0.0138553 * distance * distance + 6.18457 * distance + 1310.91684) *(launcherFunny + teleopLauncherFunny), 0, 1800)
+        );
+
+
+        hood.setPosition(
+            MathUtils.clamp((-0.0000305956 * distance * distance + 0.00630157 * distance + 0.205766) * hoodFunny, 0, 0.55)
+        );
+
+        launcher.update(robotVoltage);
 
         updateCollectSM();
         updateShootSM();

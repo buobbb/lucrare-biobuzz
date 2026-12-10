@@ -95,6 +95,11 @@ public class BlobConfig {
     public static String rightBackName = "m0e";
     public static String pinpointName = "pinpoint";
 
+    public static boolean leftFrontReversed = false;
+    public static boolean leftBackReversed = false;
+    public static boolean rightFrontReversed = true;
+    public static boolean rightBackReversed = true;
+
     // In-position thresholds
     public static double hDefTresh = Math.toRadians(3);
     public static double xDefTresh = 1;
@@ -103,11 +108,11 @@ public class BlobConfig {
     public static double defaultTransThresh = 2;
 
     // PID. kI and hI are ignored: Blob.update() forces the integral term to zero.
-    public static double kP = 0.05, kI = 0, kD = 0.006;
-    public static double hP = 1.2, hI = 0, hD = 0.11;
+    public static double kP = 0.1, kI = 0, kD = 0.02;
+    public static double hP = 1.67, hI = 0, hD = 0.1;
 
     // Deceleration, from the deceleration tuner
-    public static double xDeceleration = 80, yDeceleration = 90;
+    public static double xDeceleration = 148.49, yDeceleration = 152.71;
 
     public static double lateralMultiplier = 1.4;
     public static double voltageConstant = 12;
@@ -123,7 +128,7 @@ public class BlobConfig {
      * Aims the PID at the glide-predicted position instead of the current one. Was a static on the
      * old Blob; it lives on the instance now, so Robot.update() pushes it across.
      */
-    public static boolean usePredictiveDecel = false;
+    public static boolean usePredictiveDecel = true;
 
     // OctoQuad geometry. Ignored unless localizerMode is one of the OCTOQUAD_ ones.
     public static String octoQuadName = "octoquad";
@@ -242,6 +247,12 @@ public class BlobConfig {
         p.rightFrontName = rightFrontName;
         p.rightBackName = rightBackName;
         p.pinpointName = pinpointName;
+        p.leftFrontReversed = leftFrontReversed;
+        p.leftBackReversed = leftBackReversed;
+        p.rightFrontReversed = rightFrontReversed;
+        p.rightBackReversed = rightBackReversed;
+
+    
 
         p.headingThreshRad = hDefTresh;
         p.xThresh = xDefTresh;

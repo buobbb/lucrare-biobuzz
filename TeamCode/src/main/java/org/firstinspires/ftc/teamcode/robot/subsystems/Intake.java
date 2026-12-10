@@ -19,8 +19,8 @@ public class Intake {
         REVERSING
     }
     public STATES cs = STATES.IDLE;
-    public static double feedShooterSpeed = 0.7;
-    public static double feedShooterSpeedFar = 0.7;
+    public static double feedShooterSpeed = 0.8;
+    public static double feedShooterSpeedFar = 0.8;
 
     public static boolean reversed1 = false;
     public static boolean reversed2 = true;

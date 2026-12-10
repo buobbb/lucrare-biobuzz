@@ -25,7 +25,8 @@ public class Stopper {
     }
 
     public void init(){
-        s.setPosition(closePos);
+        s.setPosition(openPos);
+        cs = STATES.OPEN;
     }
 
     public void open(){

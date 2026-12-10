@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.blob.tuning;
+package org.firstinspires.ftc.teamcode.blob;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.canvas.Canvas;
@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.blob.BlobConfig;
+import org.firstinspires.ftc.teamcode.config.Coordinates;
 
 /**
  * Drive by hand from (0, 0, 0) and watch everything the localizer reports.
@@ -30,9 +31,9 @@ import org.firstinspires.ftc.teamcode.blob.BlobConfig;
  */
 @Config
 @TeleOp(name = "Tune: Blob Localization Test", group = "tuning")
-public class BlobLocalizationTest extends LinearOpMode {
+public class LocalizationTest extends LinearOpMode {
 
-    public static double DRIVE_POWER      = 1.0;   // blob.maxPower
+    public static double DRIVE_POWER      = 0;   // blob.maxPower
     public static double TRAIL_SPACING_IN = 1.0;
     public static int    TRAIL_POINTS     = 1000;
     public static boolean DRAW_FIELD      = true;
@@ -61,11 +62,17 @@ public class BlobLocalizationTest extends LinearOpMode {
         long lastPacketMs = 0;
         int loops = 0;
 
+        while (opModeInInit()) {
+            blob.odo.setPose(Coordinates.zeroPose);
+            blob.odo.update();
+        }
+
+        blob.maxPower = 0;
+
         telemetry.addLine("Left stick drive, right stick turn. A zero pose, B clear trail, X lap mark, Y reset peaks.");
         telemetry.update();
         waitForStart();
 
-        blob.odo.setPose(new Pose(0, 0, 0));
         runTimer.reset();
 
         while (opModeIsActive()) {
@@ -79,7 +86,7 @@ public class BlobLocalizationTest extends LinearOpMode {
             lastA = a; lastB = b; lastX = x; lastY = y;
 
             // blob's convention: x = strafe (+right), y = forward, rx = turn (+clockwise)
-            blob.setTargetVector(gamepad1.left_stick_x, -gamepad1.left_stick_y, gamepad1.right_stick_x);
+            // blob.setTargetVector(gamepad1.left_stick_x, -gamepad1.left_stick_y, gamepad1.right_stick_x);
 
             double dt = loopTimer.seconds(); loopTimer.reset();
             blob.update();

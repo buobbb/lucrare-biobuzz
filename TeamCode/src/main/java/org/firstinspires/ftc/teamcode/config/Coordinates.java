@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.config;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.blob.Blob;
 import com.blob.geometry.Pose;
 
 @Config
@@ -17,13 +18,15 @@ public class Coordinates {
     public static double GOAL_B_Y = 83; //75.85
 
     //START POSE
-    public static double START_POSE_UP_CELL_X = 0;
-    public static double START_POSE_UP_CELL_Y = 0;
+    public static double START_POSE_UP_CELL_X = 32.75;
+    public static double START_POSE_UP_CELL_Y = 5.7;
+    public static double START_POSE_UP_CELL_H = 180;
     public static double START_POSE_DOWN_CELL_X = 0;
     public static double START_POSE_DOWN_CELL_Y = 0;
     public static double ZERO_POSE_X = 6.2;
     public static double ZERO_POSE_Y = 6.2;
     public static Pose zeroPose = new Pose(ZERO_POSE_X, ZERO_POSE_Y);
+    public static Pose startAPose = new Pose(START_POSE_UP_CELL_X, START_POSE_UP_CELL_Y, Blob.toBlobHeading(Math.toRadians(START_POSE_UP_CELL_H)));
 
     //FIELD DELIMITERS
     public static double SWITCH_GOAL_Y = 72;
