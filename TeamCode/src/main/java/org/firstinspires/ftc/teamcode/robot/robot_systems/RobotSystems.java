@@ -308,11 +308,11 @@ public class RobotSystems {
 
     public double teleopOffset = 0;
 
-    public static double LAUNCHER_FUNNY = 0.995;
-    public static double LAUNCHER_FUNNY_B = 0.995;
+    public static double LAUNCHER_FUNNY = 1;
+    public static double LAUNCHER_FUNNY_B = 1;
     public double teleopLauncherFunny = 0;
     public double hoodPos;
-    public static double hoodFunny = 0.96;
+    public static double hoodFunny = 0.9;
     public double distance;
     
 
@@ -373,7 +373,7 @@ public class RobotSystems {
     }
 
     public void setTurretAngle(double angle){
-        double targetAngle = MathUtils.wrapAngle(angle);
+        double targetAngle = MathUtils.wrapAngle(Math.toRadians(angle));
         targetAngle = Math.toDegrees(targetAngle);
         targetAngle = MathUtils.clamp(targetAngle, -180, 180);
         targetAngle = 0.5 + MathUtils.degreesToServoOffset(targetAngle);
@@ -484,6 +484,10 @@ public class RobotSystems {
         updateShootSM();
     }
 
+    public void setHoodPos(double pos){
+        hood.setPosition(pos);
+    }
+
     public void autoUpdate(){
         blob.update();
 
@@ -507,10 +511,6 @@ public class RobotSystems {
                 MathUtils.clamp((-0.0138553 * distance * distance + 6.18457 * distance + 1310.91684) *(launcherFunny + teleopLauncherFunny), 0, 1800)
         );
 
-
-        hood.setPosition(
-            MathUtils.clamp((-0.0000305956 * distance * distance + 0.00630157 * distance + 0.205766) * hoodFunny, 0, 0.55)
-        );
 
         launcher.update(robotVoltage);
 
